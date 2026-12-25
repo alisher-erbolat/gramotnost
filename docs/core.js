@@ -8,7 +8,7 @@ const Core = (() => {
     topics.forEach(t => t.q.forEach((q, i) => m.set(t.k + '-' + (i + 1), { ...q, id: t.k + '-' + (i + 1), k: t.k })));
     return m;
   };
-  const fresh = () => ({ v: 1, items: {}, streak: 0, last: null, cur: null, day: null, log: {} });
+  const fresh = () => ({ v: 1, items: {}, streak: 0, last: null, cur: null, day: null, log: {}, ep: 0 });
   const load = (raw, b) => {
     const st = fresh();
     let d; try { d = JSON.parse(raw); } catch { return st; }
@@ -20,6 +20,7 @@ const Core = (() => {
     if (int(d.streak) && int(d.last)) { st.streak = d.streak; st.last = d.last; }
     for (const [k, x] of Object.entries(d.log || {}))
       if (/^\d+$/.test(k) && Array.isArray(x) && int(x[0]) && int(x[1])) st.log[k] = [x[0], x[1]];
+    if (int(d.ep)) st.ep = d.ep;
     // Первая версия не вела журнал по дням, но считала ответы. Недостающие относим ко дню создания сайта.
     const sum = f => Object.values(st.items).reduce((x, i) => x + f(i), 0), logged = k => Object.values(st.log).reduce((x, l) => x + l[k], 0);
     const bad = Math.max(0, sum(i => i.e) - logged(1)), ok = Math.max(0, sum(i => i.n - i.e) - logged(0));
@@ -38,6 +39,47 @@ const Core = (() => {
     if (!t.startsWith(PRE)) return null;
     let raw, d; try { raw = atob(t.slice(PRE.length)); d = JSON.parse(raw); } catch { return null; }
     return d && d.v === 1 && d.items && typeof d.items === 'object' ? load(raw, b) : null;
+  };
+  // Одинаковые данные всегда дают одинаковую строку. Незаконченное занятие остаётся на устройстве.
+  const data = st => {
+    const sort = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]])), items = {};
+    for (const [k, x] of Object.entries(sort(st.items))) items[k] = { n: x.n, e: x.e, s: x.s, due: x.due };
+    return JSON.stringify({ v: 1, items, streak: st.streak, last: st.last, day: st.day && { i: st.day.i, d: st.day.d }, log: sort(st.log), ep: st.ep });
+  };
+  // Объединение устройства l с копией r. base: их последнее общее состояние, null при первом подключении.
+  // Есть base: к копии прибавляем новое с устройства. Нет base: берём большее, чтобы не задвоить перенесённое кодом.
+  const merge = (l, r, base) => {
+    if (base && l.ep !== r.ep) return { ...(l.ep > r.ep ? l : r), cur: l.cur };
+    const m = fresh(); m.cur = l.cur; m.ep = r.ep;
+    const add = (a, b, c) => base ? Math.max(b + Math.max(0, a - c), a) : Math.max(a, b);
+    for (const k of new Set([...Object.keys(l.items), ...Object.keys(r.items)])) {
+      const a = l.items[k], b = r.items[k], c = base && base.items[k] || { n: 0, e: 0 };
+      if (!a || !b) { m.items[k] = { ...(a || b) }; continue; }
+      const mine = a.n > c.n, theirs = b.n > c.n, e = add(a.e, b.e, c.e), ok = add(a.n - a.e, b.n - b.e, c.n - c.e);
+      let pick = base ? (mine ? a : b) : a.n > b.n ? a : b;
+      // Отвечали на обоих устройствах: берём более раннее повторение.
+      if ((base && mine && theirs) || (!base && a.n === b.n)) pick = a.s !== b.s ? (a.s < b.s ? a : b) : (a.due || 0) <= (b.due || 0) ? a : b;
+      m.items[k] = { n: ok + e, e, s: pick.s, due: pick.due };
+    }
+    const both = [];
+    for (const k of new Set([...Object.keys(l.log), ...Object.keys(r.log)])) {
+      const a = l.log[k] || [0, 0], b = r.log[k] || [0, 0], c = base && base.log[k] || [0, 0];
+      m.log[k] = [add(a[0], b[0], c[0]), add(a[1], b[1], c[1])];
+      if (l.log[k] && r.log[k]) both.push(+k);
+    }
+    // Журнал не должен отставать от числа ответов: разницу относим к последнему общему дню.
+    if (both.length) {
+      const x = m.log[Math.max(...both)], it = Object.values(m.items), sum = (a, f) => a.reduce((q, y) => q + f(y), 0), lg = Object.values(m.log);
+      const ok = sum(it, i => i.n - i.e) - sum(lg, y => y[0]), bad = sum(it, i => i.e) - sum(lg, y => y[1]);
+      x[0] += Math.max(0, ok); x[1] += Math.max(0, bad);
+    }
+    const [p, q] = (l.last ?? -1) >= (r.last ?? -1) ? [l, r] : [r, l];
+    m.last = p.last; m.streak = p.streak;
+    if (q.last !== null && q.streak && p.last - p.streak <= q.last) m.streak = p.last - Math.min(p.last - p.streak, q.last - q.streak);
+    if (!l.day || !r.day) m.day = l.day || r.day;
+    else if (l.day.d === r.day.d) m.day = { d: l.day.d, i: Math.max(l.day.i, r.day.i) };
+    else { const [n, o] = l.day.d > r.day.d ? [l.day, r.day] : [r.day, l.day]; m.day = { d: n.d, i: n.i > o.i ? n.i : o.i + 1 }; }
+    return m;
   };
   // Ошибка: завтра. Верно в срок: +3 дня, +7 дней, выучено. Верно раньше срока ничего не меняет.
   const grade = (st, id, ok, day) => {
@@ -84,6 +126,6 @@ const Core = (() => {
   const stress = q => ({ word: q.replace("'", ''), at: q.indexOf("'") });
   const right = q => q.t === 'pick' ? q.q.replace(/_+/, q.o[0]) : q.t === 'commas' ? q.q
     : q.t === 'err' ? q.q.replace(/\[.+\|(.+)\]/, '$1') : stress(q.q).word.replace(/./g, (c, i) => i === stress(q.q).at ? c + '\u0301' : c);
-  return { today, bank, fresh, load, pack, unpack, history, open, grade, due, daily, finish, streak, stats, weak, commas, same, errs, stress, right, SIZE };
+  return { today, bank, fresh, load, pack, unpack, data, merge, history, open, grade, due, daily, finish, streak, stats, weak, commas, same, errs, stress, right, SIZE };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

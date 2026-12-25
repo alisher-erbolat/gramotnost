@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <title>Тренажёр грамотности</title>
-<meta name="claude:search" content="Тренажёр русской грамотности для уверенно говорящих: 8 тем и 96 заданий по орфографии, пунктуации, падежам, ударениям и паронимам. Каждый день открывается короткая тема дня с тремя заданиями и лайфхак, на главной график ответов по дням. Человек вставляет буквы, расставляет запятые, ищет ошибки и сразу видит объяснение, при ошибке получает фразу-запоминалку, а ошибки возвращаются через день, три и семь. Синие чернила, тетрадь в клетку и красная ручка. Russian grammar and spelling practice, quiz, spaced repetition.">
+<meta name="claude:search" content="Тренажёр русской грамотности для уверенно говорящих: 8 тем и 96 заданий по орфографии, пунктуации, падежам, ударениям и паронимам. Каждый день открывается короткая тема дня с тремя заданиями и лайфхак, на главной график ответов по дням, есть автосохранение в GitHub. Человек вставляет буквы, расставляет запятые, ищет ошибки и сразу видит объяснение, при ошибке получает фразу-запоминалку, а ошибки возвращаются через день, три и семь. Синие чернила, тетрадь в клетку и красная ручка. Russian grammar and spelling practice, quiz, spaced repetition.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Golos+Text:wght@400;600;800&display=swap">
 <style>
@@ -69,7 +69,8 @@ section{padding-block:clamp(28px,4vw,52px)}
 .cols em{position:absolute;top:calc(100% + 7px);font:13px/1 'Golos Text',sans-serif;color:var(--soft);white-space:nowrap}.cols>div:last-child em{right:0;color:var(--ink);font-weight:600}
 .none{position:absolute;inset:0 0 0 34px;display:grid;place-content:center;text-align:center;padding:16px}
 .data{border-collapse:collapse;font-size:15px}.data td,.data th{text-align:left;padding:7px 22px 7px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
-dialog{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:clamp(18px,4vw,32px);overflow:auto}dialog::backdrop{background:#0009}dialog h3{font-size:18px;margin:22px 0 4px}dialog p{margin:0 0 10px}textarea{width:100%;font:16px/1.4 ui-monospace,Menlo,monospace;color:inherit;background:var(--tint);border:1.5px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;resize:vertical;overflow-wrap:anywhere}#msg{margin:14px 0 10px;font-weight:600}.end{margin-top:18px;justify-content:flex-end}
+dialog{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:clamp(18px,4vw,32px);overflow:auto}dialog::backdrop{background:#0009}dialog h3{font-size:18px;margin:22px 0 4px}dialog p{margin:0 0 10px}textarea{width:100%;font:16px/1.4 ui-monospace,Menlo,monospace;color:inherit;background:var(--tint);border:1.5px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;resize:vertical;overflow-wrap:anywhere}dialog ol{padding-left:22px;margin:0 0 16px}dialog li{margin-bottom:8px}dialog a{color:var(--blue);font-weight:600}dialog label{display:block;font-weight:600;margin-bottom:6px}dialog input{width:100%;min-height:44px;font:16px/1.4 ui-monospace,Menlo,monospace;color:inherit;background:var(--tint);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:12px}dialog .fine{font-size:14px;color:var(--soft);margin:16px 0 0}#amsg:not(:empty){margin:16px 0 0;font-weight:600}
+#msg{margin:14px 0 10px;font-weight:600}.end{margin-top:18px;justify-content:flex-end}
 details{margin-top:26px}summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
 .big{font:800 clamp(56px,11vw,104px)/1 'Golos Text',sans-serif;color:var(--blue);margin:0 0 8px}
@@ -79,7 +80,14 @@ footer{border-top:1.5px solid var(--line);padding-block:20px;color:var(--soft);f
 </style></head><body>
 <main id="app"></main>
 <footer><div class="in"><p id="note">Прогресс хранится только в этом браузере.</p>
-<div class="row"><button id="move">Перенести прогресс</button><button id="reset">Сбросить прогресс</button><span id="ask" class="row" hidden><button id="yes">Да, стереть всё</button><button id="no">Отмена</button></span></div></div></footer>
+<div class="row"><button id="auto">Автосохранение</button><button id="move">Перенести прогресс</button><button id="reset">Сбросить прогресс</button><span id="ask" class="row" hidden><button id="yes">Да, стереть всё</button><button id="no">Отмена</button></span></div></div></footer>
+<dialog id="adlg" aria-labelledby="adlgh"><h2 id="adlgh">Автосохранение</h2>
+<div id="aoff"><p style="margin-top:12px">Прогресс будет сам сохраняться в вашу секретную заметку (gist) на GitHub и появится на каждом устройстве, где вы введёте ключ.</p>
+<ol><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Gramotnost" target="_blank" rel="noopener">Откройте создание ключа на GitHub</a>. Нужное право, gist, уже отмечено, другие не добавляйте.</li><li>В поле Expiration выберите срок. Когда он выйдет, понадобится новый ключ.</li><li>Нажмите Generate token, скопируйте ключ и вставьте сюда.</li></ol>
+<form id="aform"><label for="key">Ключ GitHub</label><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…"><button class="main" id="aon">Включить</button></form>
+<p class="fine">Ключ хранится только в этом браузере и открывает доступ к вашим заметкам gist. Не вводите его на чужом компьютере. Секретной заметки нет в поиске, но её увидит любой, у кого есть ссылка. В ней только ответы и даты.</p></div>
+<div id="aonn"><p style="margin-top:12px">Включено. Прогресс сохраняется после ответов и подтягивается, когда вы открываете сайт.</p><div class="row"><button class="main" id="anow">Сохранить сейчас</button><button id="astop">Отключить здесь</button></div><p class="fine">После отключения ключ удалится из этого браузера, а заметка останется на GitHub.</p></div>
+<p id="amsg" role="status"></p><div class="row end"><button id="aclose">Закрыть</button></div></dialog>
 <dialog id="dlg" aria-labelledby="dlgh"><h2 id="dlgh">Перенести прогресс</h2>
 <h3>Отсюда на другое устройство</h3><p>Скопируйте код и сохраните его, например, в заметках. В нём только ваши ответы и даты.</p>
 <textarea id="out" readonly rows="3" aria-label="Код вашего прогресса"></textarea><div class="row"><button class="main" id="copy">Скопировать прогресс</button><span id="copied" role="status"></span></div>
@@ -87,13 +95,14 @@ footer{border-top:1.5px solid var(--line);padding-block:20px;color:var(--soft);f
 <textarea id="inp" rows="3" aria-label="Вставьте код прогресса" autocomplete="off" spellcheck="false"></textarea><div class="row"><button id="load">Вставить прогресс</button></div>
 <p id="msg" role="status"></p><div class="row" id="sure" hidden><button class="main" id="replace">Да, заменить</button><button id="keep">Отмена</button></div>
 <div class="row end"><button id="close">Закрыть</button></div></dialog>
-<script src="data.js"></script><script src="memo.js"></script><script src="days.js"></script><script src="core.js"></script>
+<script src="data.js"></script><script src="memo.js"></script><script src="days.js"></script><script src="core.js"></script><script src="sync.js"></script>
 <script>
 {
 const KEY='gramotnost-v1',B=Core.bank([...TOPICS,...DAYS]),$=s=>document.querySelector(s),app=$('#app');
 let st,view,openAt=0;
 try{st=Core.load(localStorage.getItem(KEY),B)}catch{st=Core.fresh();$('#note').textContent='Браузер не даёт сохранять данные: прогресс пропадёт после закрытия страницы.'}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{$('#note').textContent='Браузер не даёт сохранять данные: прогресс пропадёт после закрытия страницы.'}};
+let sync=null;
+const save=()=>{if(sync)sync.soon();try{localStorage.setItem(KEY,JSON.stringify(st))}catch{$('#note').textContent='Браузер не даёт сохранять данные: прогресс пропадёт после закрытия страницы.'}};
 const pl=(n,a,b,c)=>n+' '+(n%10===1&&n%100!==11?a:n%10>1&&n%10<5&&(n%100<12||n%100>14)?b:c);
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const go=h=>{if(location.hash==='#'+h)draw();else location.hash=h};
@@ -210,6 +219,31 @@ addEventListener('hashchange',draw);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Core.today()>st.day.d&&$('.hero'))draw()});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const b=app.querySelectorAll('.opts button')[+e.key-1];if(b&&!b.disabled)b.click()});
 addEventListener('storage',e=>{if(e.key===KEY||e.key===null){st=Core.load(e.newValue,B);draw()}});
+// Отметка сброса или замены: по ней другие устройства поймут, что старый прогресс возвращать не надо.
+const newer=()=>Math.max(Date.now(),st.ep+1);
+const adlg=$('#adlg'),SAY={net:'Нет связи с GitHub. Прогресс сохранён здесь, попробую ещё раз позже.',key:'Ключ не подошёл или его срок вышел. Нужен новый ключ.',right:'У ключа нет права gist. Создайте ключ по ссылке выше.',bad:'Заметка на GitHub повреждена, я её не трогаю. Прогресс сохранён здесь.',none:'Не нашёл заметку на GitHub. Попробую ещё раз позже.'};
+let trouble=false;
+const panel=()=>{const on=!!sync.info();$('#aoff').hidden=on&&!trouble;$('#aonn').hidden=!on||trouble};
+const status=k=>{
+  const at=sync?.info()?.at,ok=at&&'Сохранено на GitHub: '+new Date(at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  if(k!=='busy')trouble=k==='key'||k==='right';
+  if(k==='busy'){$('#amsg').textContent='Сохраняю…';return}
+  $('#note').textContent=k==='off'?'Прогресс хранится только в этом браузере.':k==='ok'?ok:'Автосохранение: '+SAY[k];
+  $('#amsg').textContent=k==='off'?'':k==='ok'?ok:SAY[k];panel();
+};
+sync=Sync({store:localStorage,fetch:(...a)=>fetch(...a),bank:B,get:()=>st,status,apply:n=>{
+  if(Core.data(n)===Core.data(st))return;
+  // Меняем тот же объект: открытое задание держит на него ссылку.
+  Object.assign(st,n,{cur:st.cur});try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}
+  if(location.hash!=='#practice'){const y=scrollY;draw();scrollTo(0,y)}
+}});
+$('#auto').onclick=()=>{$('#key').value='';$('#amsg').textContent='';panel();adlg.showModal()};
+$('#aform').onsubmit=async e=>{e.preventDefault();const t=$('#key').value.trim();
+  if(!/^[\w-]{20,}$/.test(t)){$('#amsg').textContent='Это не похоже на ключ. Он длинный и обычно начинается с ghp_.';return}
+  $('#aon').disabled=true;const k=await sync.connect(t);$('#aon').disabled=false;$('#key').value='';if(k)$('#amsg').textContent=SAY[k]};
+$('#anow').onclick=()=>sync.now();$('#astop').onclick=()=>sync.off();$('#aclose').onclick=()=>adlg.close();
+addEventListener('online',()=>sync.now());
+document.addEventListener('visibilitychange',()=>sync.now());
 const dlg=$('#dlg');let next=null;
 const about=s=>{const n=Object.values(s.items).reduce((a,x)=>a+x.n,0),l=Object.values(s.items).filter(x=>x.s===3).length;return n?pl(n,'ответ','ответа','ответов')+', выучено '+l:'пусто'};
 const quiet=t=>{next=null;$('#sure').hidden=true;$('#msg').textContent=t||''};
@@ -219,11 +253,11 @@ $('#inp').oninput=()=>quiet();
 $('#load').onclick=()=>{quiet();const v=$('#inp').value;if(!v.trim())return quiet('Сначала вставьте код в поле.');next=Core.unpack(v,B);
   if(!next)return quiet('Код не подошёл. Проверьте, что он скопирован целиком и начинается с GRAM1.');
   $('#msg').textContent=`В коде: ${about(next)}. Здесь сейчас: ${about(st)}. Заменить?`;$('#sure').hidden=false;$('#replace').focus()};
-$('#replace').onclick=()=>{if(!next)return;st=next;save();dlg.close();go('home');draw()};
+$('#replace').onclick=()=>{if(!next)return;st=next;st.ep=newer();save();dlg.close();go('home');draw()};
 $('#keep').onclick=()=>quiet('Ничего не изменилось.');$('#close').onclick=()=>dlg.close();
-const ask=v=>{$('#ask').hidden=!v;$('#reset').hidden=v;(v?$('#no'):$('#reset')).focus()};
+const ask=v=>{$('#yes').textContent=sync.info()?'Да, стереть здесь и на GitHub':'Да, стереть всё';$('#ask').hidden=!v;$('#reset').hidden=v;(v?$('#no'):$('#reset')).focus()};
 $('#reset').onclick=()=>ask(true);$('#no').onclick=()=>ask(false);
-$('#yes').onclick=()=>{st=Core.fresh();save();ask(false);go('home')};
-draw();
+$('#yes').onclick=()=>{const ep=newer();st=Core.fresh();if(sync.info())st.ep=ep;save();ask(false);go('home')};
+draw();sync.now();
 }
 </script></body></html>
